@@ -20,8 +20,3 @@ variable "enable_key_rotation" {
   default     = true
 }
 
-variable "cloudtrail_s3_prefix" {
-  description = "Optional S3 key prefix used by CloudTrail logs (for scoping KMS condition docs)."
-  type        = string
-  default     = "cloudtrail"
-}

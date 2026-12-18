@@ -28,7 +28,6 @@ module "kms" {
   name_prefix             = local.name_prefix
   deletion_window_in_days = var.kms_deletion_window_in_days
   enable_key_rotation     = true
-  cloudtrail_s3_prefix    = local.cloudtrail_prefix
 }
 
 # -----------------------------------------------------------------------------
