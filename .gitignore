@@ -1,0 +1,27 @@
+# Local Terraform state and runtime artifacts
+**/.terraform/*
+*.tfstate
+*.tfstate.*
+*.tfplan
+crash.log
+crash.*.log
+override.tf
+override.tf.json
+*_override.tf
+*_override.tf.json
+.terraformrc
+terraform.rc
+
+# Variable files that may contain account-specific or sensitive values
+*.tfvars
+!terraform.tfvars.example
+!sandbox.tfvars.example
+*.tfvars.json
+
+# OS and IDE files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.swp
+*~

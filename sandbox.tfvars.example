@@ -1,0 +1,39 @@
+# Safe Sandbox Override File — copy to sandbox.tfvars for disposable lab testing.
+# Do NOT use GOVERNANCE mode or 1-day retention for regulated GxP production records.
+
+aws_region         = "us-east-1"
+project_name       = "gxp-part11-sbx"
+environment        = "sandbox"
+gxp_classification = "Non-GxP-Sandbox"
+owner_team         = "Cloud-Platform-Sandbox"
+
+additional_tags = {
+  Purpose    = "Disposable-Testing"
+  AutoExpire = "true"
+}
+
+# Minimum KMS waiting window for faster sandbox teardown (7 days minimum in AWS)
+kms_deletion_window_in_days = 7
+
+# Safe disposable Object Lock overrides:
+# GOVERNANCE mode + 1-day retention allows authorized bypass and avoids a 7-year lock.
+audit_object_lock_mode   = "GOVERNANCE"
+audit_retention_days     = 1
+config_object_lock_mode  = "GOVERNANCE"
+config_retention_days    = 1
+enable_lifecycle_tiering = false
+
+# IAM password policy & RBAC groups
+iam_minimum_password_length   = 14
+iam_max_password_age          = 90
+iam_password_reuse_prevention = 24
+create_iam_groups             = true
+
+# CloudTrail & alarms (shorter hot log retention for sandbox cost savings)
+is_organization_trail         = false
+cloudwatch_log_retention_days = 7
+create_alarm_sns_topic        = true
+alarm_notification_email      = ""
+
+# AWS Config snapshot frequency
+config_snapshot_delivery_frequency = "TwentyFour_Hours"

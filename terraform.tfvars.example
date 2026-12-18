@@ -1,0 +1,40 @@
+# Example variable file — copy to terraform.tfvars and adjust for your account.
+# Do NOT commit terraform.tfvars containing sensitive or environment-specific data.
+
+aws_region         = "us-east-1"
+project_name       = "gxp-part11-lz"
+environment        = "val"
+gxp_classification = "GxP-Indirect"
+owner_team         = "Pharma-Cloud-Platform"
+
+additional_tags = {
+  CostCenter = "IT-Quality-Systems"
+  SystemID   = "LZ-AWS-001"
+}
+
+# KMS CMK deletion window (max 30 days recommended for regulated accounts)
+kms_deletion_window_in_days = 30
+
+# WARNING: COMPLIANCE mode Object Lock prevents deletion even by the AWS root user
+# until the retention period expires. Use a short retention (e.g., 1 day) ONLY in
+# disposable sandbox accounts; use 2555 days (7 years) for GxP production records.
+audit_object_lock_mode   = "COMPLIANCE"
+audit_retention_days     = 2555
+config_object_lock_mode  = "COMPLIANCE"
+config_retention_days    = 2555
+enable_lifecycle_tiering = true
+
+# IAM password policy & RBAC groups
+iam_minimum_password_length   = 14
+iam_max_password_age          = 90
+iam_password_reuse_prevention = 24
+create_iam_groups             = true
+
+# CloudTrail & alarms
+is_organization_trail         = false
+cloudwatch_log_retention_days = 365
+create_alarm_sns_topic        = true
+alarm_notification_email      = "" # e.g., "cloud-security-alerts@example.com"
+
+# AWS Config snapshot frequency
+config_snapshot_delivery_frequency = "TwentyFour_Hours"
