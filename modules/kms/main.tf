@@ -59,6 +59,39 @@ data "aws_iam_policy_document" "cloudtrail_kms" {
     resources = ["*"]
   }
 
+  # The buckets use S3 Bucket Keys, so CloudTrail needs kms:Decrypt to create the trail.
+  # AWS documents this statement without a source condition.
+  statement {
+    sid    = "AllowCloudTrailDecryptTrail"
+    effect = "Allow"
+    principals {
+      type        = "Service"
+      identifiers = ["cloudtrail.amazonaws.com"]
+    }
+    actions   = ["kms:Decrypt"]
+    resources = ["*"]
+  }
+
+  # The alarm topic is encrypted with this key, so CloudWatch needs the key to send an alert.
+  statement {
+    sid    = "AllowCloudWatchAlarmsPublishToEncryptedTopic"
+    effect = "Allow"
+    principals {
+      type        = "Service"
+      identifiers = ["cloudwatch.amazonaws.com"]
+    }
+    actions = [
+      "kms:Decrypt",
+      "kms:GenerateDataKey*"
+    ]
+    resources = ["*"]
+    condition {
+      test     = "StringEquals"
+      variable = "aws:SourceAccount"
+      values   = [local.account_id]
+    }
+  }
+
   statement {
     sid    = "AllowCloudWatchLogsUseKey"
     effect = "Allow"
@@ -123,27 +156,9 @@ data "aws_iam_policy_document" "s3_audit_kms" {
       identifiers = ["cloudtrail.amazonaws.com"]
     }
     actions = [
+      "kms:Decrypt",
       "kms:GenerateDataKey*",
       "kms:DescribeKey"
-    ]
-    resources = ["*"]
-    condition {
-      test     = "StringEquals"
-      variable = "aws:SourceAccount"
-      values   = [local.account_id]
-    }
-  }
-
-  statement {
-    sid    = "AllowSNSEncryptAlarmsIfShared"
-    effect = "Allow"
-    principals {
-      type        = "Service"
-      identifiers = ["sns.amazonaws.com"]
-    }
-    actions = [
-      "kms:GenerateDataKey*",
-      "kms:Decrypt"
     ]
     resources = ["*"]
     condition {

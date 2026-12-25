@@ -126,3 +126,38 @@ run "config_role_can_use_its_key" {
     error_message = "The AWS Config role is missing kms:Decrypt or kms:GenerateDataKey on its key."
   }
 }
+
+# The alarm topic is encrypted, so CloudWatch needs the key to send an alert.
+# The buckets use S3 Bucket Keys, so CloudTrail needs kms:Decrypt to create the trail.
+run "cloudwatch_and_cloudtrail_can_use_the_trail_key" {
+  command = plan
+
+  module {
+    source = "./modules/kms"
+  }
+
+  variables {
+    name_prefix = "lz-test"
+  }
+
+  override_data {
+    target = data.aws_caller_identity.current
+    values = { account_id = "111122223333" }
+  }
+
+  assert {
+    condition = anytrue([
+      for s in jsondecode(data.aws_iam_policy_document.cloudtrail_kms.json).Statement :
+      s.Effect == "Allow" && try(s.Principal.Service, "") == "cloudwatch.amazonaws.com" && length(setsubtract(["kms:Decrypt", "kms:GenerateDataKey*"], flatten([s.Action]))) == 0
+    ])
+    error_message = "CloudWatch cannot use the key, so alarms would go off without telling anyone."
+  }
+
+  assert {
+    condition = anytrue([
+      for s in jsondecode(data.aws_iam_policy_document.cloudtrail_kms.json).Statement :
+      s.Effect == "Allow" && try(s.Principal.Service, "") == "cloudtrail.amazonaws.com" && contains(flatten([s.Action]), "kms:Decrypt")
+    ])
+    error_message = "CloudTrail cannot decrypt with the key, so creating the trail would fail."
+  }
+}
