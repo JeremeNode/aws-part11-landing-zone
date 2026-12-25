@@ -4,6 +4,10 @@ data "aws_partition" "current" {}
 locals {
   account_id = data.aws_caller_identity.current.account_id
   partition  = data.aws_partition.current.partition
+
+  workload_role_arns     = "arn:${local.partition}:iam::${local.account_id}:role/workload/*"
+  workload_boundary_name = "${var.name_prefix}-workload-boundary"
+  workload_boundary_arn  = "arn:${local.partition}:iam::${local.account_id}:policy/${local.workload_boundary_name}"
 }
 
 # -----------------------------------------------------------------------------
@@ -146,12 +150,101 @@ data "aws_iam_policy_document" "anti_tamper_deny" {
       "${var.config_bucket_arn}/*"
     ]
   }
+
+  # Protect the guardrails themselves. Otherwise a role could detach this policy
+  # from itself and then do everything it denies.
+  statement {
+    sid    = "DenyChangingLandingZoneRoles"
+    effect = "Deny"
+    actions = [
+      "iam:AttachRolePolicy",
+      "iam:DeleteRole",
+      "iam:DeleteRolePolicy",
+      "iam:DetachRolePolicy",
+      "iam:PutRolePolicy",
+      "iam:UpdateAssumeRolePolicy"
+    ]
+    resources = ["arn:${local.partition}:iam::${local.account_id}:role/${var.name_prefix}-*"]
+  }
+
+  statement {
+    sid    = "DenyChangingLandingZonePolicies"
+    effect = "Deny"
+    actions = [
+      "iam:CreatePolicyVersion",
+      "iam:DeletePolicy",
+      "iam:DeletePolicyVersion",
+      "iam:SetDefaultPolicyVersion"
+    ]
+    resources = ["arn:${local.partition}:iam::${local.account_id}:policy/${var.name_prefix}-*"]
+  }
+
+  statement {
+    sid    = "DenyChangingPermissionsBoundaries"
+    effect = "Deny"
+    actions = [
+      "iam:DeleteRolePermissionsBoundary",
+      "iam:PutRolePermissionsBoundary"
+    ]
+    resources = ["*"]
+  }
 }
 
 resource "aws_iam_policy" "anti_tamper_deny" {
   name        = "${var.name_prefix}-anti-tamper-deny"
-  description = "Explicitly denies tampering with CloudTrail, AWS Config, KMS keys, and S3 Object Lock audit archives."
+  description = "Explicitly denies tampering with CloudTrail, AWS Config, KMS keys, S3 Object Lock audit archives, and the landing zone's own IAM guardrails."
   policy      = data.aws_iam_policy_document.anti_tamper_deny.json
+}
+
+# -----------------------------------------------------------------------------
+# Permissions Boundary: The Most a Workload Role Can Ever Do
+# -----------------------------------------------------------------------------
+# A boundary grants nothing. A role can use only the actions that both its own
+# policies and its boundary allow, so even AdministratorAccess attached to a
+# workload role cannot reach IAM, CloudTrail, AWS Config, or the audit records.
+# When a workload needs another service, add it here through a pull request.
+
+data "aws_iam_policy_document" "workload_boundary" {
+  source_policy_documents = [data.aws_iam_policy_document.anti_tamper_deny.json]
+
+  statement {
+    sid    = "AllowWorkloadDataAndLogs"
+    effect = "Allow"
+    actions = [
+      "kms:Decrypt",
+      "kms:GenerateDataKey",
+      "logs:CreateLogGroup",
+      "logs:CreateLogStream",
+      "logs:PutLogEvents",
+      "s3:GetObject",
+      "s3:ListBucket",
+      "s3:PutObject"
+    ]
+    resources = ["*"]
+  }
+
+  statement {
+    sid    = "DenyAuditRecords"
+    effect = "Deny"
+    actions = [
+      "kms:*",
+      "logs:*",
+      "s3:*"
+    ]
+    resources = concat(var.kms_key_arns, [
+      "arn:${local.partition}:logs:*:${local.account_id}:log-group:/aws/cloudtrail/${var.name_prefix}-*",
+      var.audit_bucket_arn,
+      "${var.audit_bucket_arn}/*",
+      var.config_bucket_arn,
+      "${var.config_bucket_arn}/*"
+    ])
+  }
+}
+
+resource "aws_iam_policy" "workload_boundary" {
+  name        = local.workload_boundary_name
+  description = "Permissions boundary that caps every workload role, whatever policies are attached to it."
+  policy      = data.aws_iam_policy_document.workload_boundary.json
 }
 
 # -----------------------------------------------------------------------------
@@ -186,11 +279,6 @@ data "aws_iam_policy_document" "gxp_admin" {
     actions = [
       "iam:Get*",
       "iam:List*",
-      "iam:CreateRole",
-      "iam:AttachRolePolicy",
-      "iam:DetachRolePolicy",
-      "iam:PutRolePolicy",
-      "iam:TagRole",
       "cloudtrail:Describe*",
       "cloudtrail:Get*",
       "cloudtrail:List*",
@@ -207,6 +295,33 @@ data "aws_iam_policy_document" "gxp_admin" {
       "s3:ListBucket"
     ]
     resources = ["*"]
+  }
+
+  # Admins create roles for workloads, not for the landing zone. They can change only
+  # roles under /workload/, and only when those roles carry the permissions boundary.
+  statement {
+    sid    = "ManageWorkloadRolesWithBoundary"
+    effect = "Allow"
+    actions = [
+      "iam:AttachRolePolicy",
+      "iam:CreateRole",
+      "iam:DetachRolePolicy",
+      "iam:PutRolePolicy"
+    ]
+    resources = [local.workload_role_arns]
+    condition {
+      test     = "StringEquals"
+      variable = "iam:PermissionsBoundary"
+      values   = [local.workload_boundary_arn]
+    }
+  }
+
+  # Separate statement because iam:TagRole does not support the boundary condition.
+  statement {
+    sid       = "TagWorkloadRoles"
+    effect    = "Allow"
+    actions   = ["iam:TagRole"]
+    resources = [local.workload_role_arns]
   }
 
   statement {
@@ -228,16 +343,21 @@ data "aws_iam_policy_document" "gxp_admin" {
   # Separation of duties: Admins do NOT receive kms:Decrypt on audit archives
   # or permission to mutate/delete audit trail history.
   statement {
-    sid    = "DenyAuditRecordDecryptionForAdmin"
+    sid       = "DenyAuditRecordDecryptionForAdmin"
+    effect    = "Deny"
+    actions   = ["kms:Decrypt"]
+    resources = var.kms_key_arns
+  }
+
+  statement {
+    sid    = "DenyAuditRecordReadsForAdmin"
     effect = "Deny"
     actions = [
-      "kms:Decrypt",
-      "s3:GetObject"
+      "s3:GetObject",
+      "s3:GetObjectVersion"
     ]
     resources = [
-      var.audit_bucket_arn,
       "${var.audit_bucket_arn}/*",
-      var.config_bucket_arn,
       "${var.config_bucket_arn}/*"
     ]
   }

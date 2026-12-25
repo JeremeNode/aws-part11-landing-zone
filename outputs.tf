@@ -69,6 +69,11 @@ output "gxp_developer_role_arn" {
   value       = module.iam_baseline.gxp_developer_role_arn
 }
 
+output "workload_boundary_policy_arn" {
+  description = "ARN of the permissions boundary that GxPAdmin must set on every workload role it creates."
+  value       = module.iam_baseline.workload_boundary_policy_arn
+}
+
 output "iam_group_names" {
   description = "IAM group names created for RBAC role assumption."
   value       = module.iam_baseline.iam_group_names
