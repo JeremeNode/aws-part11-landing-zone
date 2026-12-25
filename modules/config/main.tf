@@ -102,7 +102,11 @@ resource "aws_config_delivery_channel" "this" {
     delivery_frequency = var.delivery_frequency
   }
 
-  depends_on = [aws_config_configuration_recorder.this]
+  # AWS Config checks that it can write to the bucket when the channel is created.
+  depends_on = [
+    aws_config_configuration_recorder.this,
+    aws_iam_role_policy.config_delivery
+  ]
 }
 
 resource "aws_config_configuration_recorder_status" "this" {

@@ -114,6 +114,7 @@ data "aws_iam_policy_document" "base" {
     }
   }
 
+  # An upload without this header is fine: the bucket encrypts it with its KMS key by default.
   statement {
     sid    = "DenyNonKMSEncryptedUploadsWhenHeaderSpecified"
     effect = "Deny"
@@ -124,9 +125,14 @@ data "aws_iam_policy_document" "base" {
     actions   = ["s3:PutObject"]
     resources = ["${aws_s3_bucket.this.arn}/*"]
     condition {
-      test     = "StringNotEqualsIfExists"
+      test     = "StringNotEquals"
       variable = "s3:x-amz-server-side-encryption"
       values   = ["aws:kms"]
+    }
+    condition {
+      test     = "Null"
+      variable = "s3:x-amz-server-side-encryption"
+      values   = ["false"]
     }
   }
 
@@ -162,5 +168,9 @@ resource "aws_s3_bucket_policy" "this" {
   bucket = aws_s3_bucket.this.id
   policy = data.aws_iam_policy_document.merged.json
 
-  depends_on = [aws_s3_bucket_public_access_block.this]
+  # Goes last because it also blocks changes to the retention settings, even for Terraform.
+  depends_on = [
+    aws_s3_bucket_public_access_block.this,
+    aws_s3_bucket_object_lock_configuration.this
+  ]
 }

@@ -1,6 +1,9 @@
 output "bucket_id" {
   description = "Name/ID of the S3 Object Lock bucket."
   value       = aws_s3_bucket.this.id
+
+  # CloudTrail and AWS Config check the bucket policy during setup, so they must wait for it.
+  depends_on = [aws_s3_bucket_policy.this]
 }
 
 output "bucket_arn" {
