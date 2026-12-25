@@ -180,14 +180,15 @@ locals {
     iam-password-policy = {
       identifier  = "IAM_PASSWORD_POLICY"
       description = "Checks that the IAM account password policy meets GxP complexity and rotation thresholds."
+      # AWS Config rejects numbers in rule settings, so every value is sent as text.
       input = jsonencode({
-        RequireUppercaseCharacters = true
-        RequireLowercaseCharacters = true
-        RequireSymbols             = true
-        RequireNumbers             = true
-        MinimumPasswordLength      = var.minimum_password_length
-        PasswordReusePrevention    = var.password_reuse_prevention
-        MaxPasswordAge             = var.max_password_age
+        RequireUppercaseCharacters = "true"
+        RequireLowercaseCharacters = "true"
+        RequireSymbols             = "true"
+        RequireNumbers             = "true"
+        MinimumPasswordLength      = tostring(var.minimum_password_length)
+        PasswordReusePrevention    = tostring(var.password_reuse_prevention)
+        MaxPasswordAge             = tostring(var.max_password_age)
       })
     }
   }

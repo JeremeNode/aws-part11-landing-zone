@@ -161,3 +161,31 @@ run "cloudwatch_and_cloudtrail_can_use_the_trail_key" {
     error_message = "CloudTrail cannot decrypt with the key, so creating the trail would fail."
   }
 }
+
+# AWS Config rejects numbers in rule settings, so every value must be sent as text.
+run "password_rule_settings_are_text" {
+  command = plan
+
+  module {
+    source = "./modules/config"
+  }
+
+  variables {
+    name_prefix   = "lz-test"
+    s3_bucket_id  = "lz-test-config"
+    s3_bucket_arn = "arn:aws:s3:::lz-test-config"
+    kms_key_arn   = "arn:aws:kms:us-east-1:111122223333:key/example"
+  }
+
+  override_data {
+    target = data.aws_caller_identity.current
+    values = { account_id = "111122223333" }
+  }
+
+  assert {
+    condition = alltrue([
+      for value in values(jsondecode(aws_config_config_rule.this["iam-password-policy"].input_parameters)) : value == tostring(value)
+    ])
+    error_message = "The password rule sends a number or a true/false value, which AWS Config rejects."
+  }
+}
