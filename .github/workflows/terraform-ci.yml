@@ -5,6 +5,7 @@ on:
     branches: [main, master]
     paths:
       - "**.tf"
+      - "**.tftest.hcl"
       - "**.tfvars.example"
       - "Makefile"
       - ".github/workflows/terraform-ci.yml"
@@ -16,7 +17,7 @@ permissions:
 
 jobs:
   validate:
-    name: Format, Init & Validate
+    name: Format, Init, Validate & Test
     runs-on: ubuntu-latest
 
     defaults:
@@ -41,6 +42,9 @@ jobs:
 
       - name: Terraform Validate
         run: terraform validate -no-color
+
+      - name: Terraform Test
+        run: terraform test -no-color
 
   lint-and-security:
     name: Optional Lint & Security Scan

@@ -1,4 +1,4 @@
-.PHONY: fmt fmt-check init validate plan scan clean help
+.PHONY: fmt fmt-check init validate test plan scan clean help
 
 TF ?= terraform
 
@@ -16,6 +16,9 @@ init: ## Initialize Terraform providers and modules (no backend)
 
 validate: init ## Run terraform validate across root and modules
 	$(TF) validate
+
+test: init ## Run the guardrail tests (Terraform 1.7+, no AWS account needed)
+	$(TF) test
 
 plan: ## Generate execution plan using terraform.tfvars
 	$(TF) plan -var-file=terraform.tfvars -out=tfplan
