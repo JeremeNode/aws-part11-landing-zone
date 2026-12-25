@@ -4,12 +4,12 @@ variable "name_prefix" {
 }
 
 variable "s3_bucket_id" {
-  description = "Name/ID of the S3 Object Lock bucket storing AWS Config snapshots."
+  description = "Name/ID of the S3 bucket storing AWS Config snapshots."
   type        = string
 }
 
 variable "s3_bucket_arn" {
-  description = "ARN of the S3 Object Lock bucket storing AWS Config snapshots."
+  description = "ARN of the S3 bucket storing AWS Config snapshots."
   type        = string
 }
 

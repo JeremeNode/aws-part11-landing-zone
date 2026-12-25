@@ -19,8 +19,6 @@ kms_deletion_window_in_days = 7
 # GOVERNANCE mode + 1-day retention allows authorized bypass and avoids a 7-year lock.
 audit_object_lock_mode   = "GOVERNANCE"
 audit_retention_days     = 1
-config_object_lock_mode  = "GOVERNANCE"
-config_retention_days    = 1
 enable_lifecycle_tiering = false
 
 # IAM password policy & RBAC groups

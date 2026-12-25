@@ -44,12 +44,12 @@ output "audit_archive_retention_summary" {
 }
 
 output "config_snapshots_bucket_name" {
-  description = "Immutable S3 Object Lock AWS Config snapshots bucket name."
+  description = "AWS Config snapshots bucket name."
   value       = module.s3_config_snapshots.bucket_id
 }
 
 output "config_snapshots_bucket_arn" {
-  description = "Immutable S3 Object Lock AWS Config snapshots bucket ARN."
+  description = "AWS Config snapshots bucket ARN."
   value       = module.s3_config_snapshots.bucket_arn
 }
 

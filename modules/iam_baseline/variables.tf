@@ -9,7 +9,7 @@ variable "audit_bucket_arn" {
 }
 
 variable "config_bucket_arn" {
-  description = "ARN of the immutable AWS Config snapshots S3 bucket."
+  description = "ARN of the AWS Config snapshots S3 bucket."
   type        = string
 }
 

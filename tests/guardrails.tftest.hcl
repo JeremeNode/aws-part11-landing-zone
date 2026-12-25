@@ -65,3 +65,64 @@ run "admin_cannot_remove_its_guardrails" {
     error_message = "GxPAdmin is not denied kms:Decrypt on the audit keys."
   }
 }
+
+# AWS Config cannot deliver to a bucket with default Object Lock retention.
+run "config_bucket_is_deliverable_and_audit_archive_stays_locked" {
+  command = plan
+
+  override_data {
+    target = data.aws_caller_identity.current
+    values = { account_id = "111122223333" }
+  }
+  override_data {
+    target = module.kms.data.aws_caller_identity.current
+    values = { account_id = "111122223333" }
+  }
+  override_data {
+    target = module.iam_baseline.data.aws_caller_identity.current
+    values = { account_id = "111122223333" }
+  }
+  override_data {
+    target = module.config.data.aws_caller_identity.current
+    values = { account_id = "111122223333" }
+  }
+
+  assert {
+    condition     = module.s3_config_snapshots.object_lock_mode == null
+    error_message = "The AWS Config bucket has default Object Lock retention, so AWS Config cannot deliver to it."
+  }
+
+  assert {
+    condition     = module.s3_audit_archive.object_lock_mode == var.audit_object_lock_mode && module.s3_audit_archive.retention_days == var.audit_retention_days
+    error_message = "The CloudTrail archive must keep its default Object Lock retention."
+  }
+}
+
+# AWS Config needs kms:Decrypt as well as kms:GenerateDataKey to write encrypted files.
+run "config_role_can_use_its_key" {
+  command = plan
+
+  module {
+    source = "./modules/config"
+  }
+
+  variables {
+    name_prefix   = "lz-test"
+    s3_bucket_id  = "lz-test-config"
+    s3_bucket_arn = "arn:aws:s3:::lz-test-config"
+    kms_key_arn   = "arn:aws:kms:us-east-1:111122223333:key/example"
+  }
+
+  override_data {
+    target = data.aws_caller_identity.current
+    values = { account_id = "111122223333" }
+  }
+
+  assert {
+    condition = anytrue([
+      for s in jsondecode(data.aws_iam_policy_document.config_delivery.json).Statement :
+      s.Resource == var.kms_key_arn && length(setsubtract(["kms:Decrypt", "kms:GenerateDataKey"], flatten([s.Action]))) == 0
+    ])
+    error_message = "The AWS Config role is missing kms:Decrypt or kms:GenerateDataKey on its key."
+  }
+}

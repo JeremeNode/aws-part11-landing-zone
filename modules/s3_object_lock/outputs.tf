@@ -9,11 +9,11 @@ output "bucket_arn" {
 }
 
 output "object_lock_mode" {
-  description = "Configured default Object Lock retention mode."
-  value       = var.object_lock_mode
+  description = "Default Object Lock retention mode (null when default retention is off)."
+  value       = var.enable_default_retention ? var.object_lock_mode : null
 }
 
 output "retention_days" {
-  description = "Configured default Object Lock retention period in days."
-  value       = var.retention_days
+  description = "Default Object Lock retention period in days (null when default retention is off)."
+  value       = var.enable_default_retention ? var.retention_days : null
 }

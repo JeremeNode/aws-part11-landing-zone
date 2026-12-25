@@ -85,28 +85,6 @@ variable "audit_retention_days" {
   }
 }
 
-variable "config_object_lock_mode" {
-  description = "S3 Object Lock default retention mode for AWS Config snapshots bucket."
-  type        = string
-  default     = "COMPLIANCE"
-
-  validation {
-    condition     = contains(["COMPLIANCE", "GOVERNANCE"], var.config_object_lock_mode)
-    error_message = "config_object_lock_mode must be COMPLIANCE or GOVERNANCE."
-  }
-}
-
-variable "config_retention_days" {
-  description = "Immutable retention period in days for AWS Config snapshots. Default 2555 days (~7 years)."
-  type        = number
-  default     = 2555
-
-  validation {
-    condition     = var.config_retention_days >= 1
-    error_message = "config_retention_days must be at least 1 day."
-  }
-}
-
 variable "enable_lifecycle_tiering" {
   description = "Transition older immutable audit/config objects to Glacier Instant Retrieval and Deep Archive without expiring them."
   type        = bool

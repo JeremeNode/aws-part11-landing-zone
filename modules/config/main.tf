@@ -63,6 +63,7 @@ data "aws_iam_policy_document" "config_delivery" {
     sid    = "AllowConfigEncryptWithCMK"
     effect = "Allow"
     actions = [
+      "kms:Decrypt",
       "kms:Encrypt",
       "kms:GenerateDataKey",
       "kms:DescribeKey"
