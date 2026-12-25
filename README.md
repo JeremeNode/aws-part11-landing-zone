@@ -38,6 +38,10 @@ The infrastructure defines separate roles for administrators, developers, and au
 
 Multi-factor authentication, password requirements, and restrictions on sensitive actions provide additional protection.
 
+Administrators can create roles for workloads, but every new role must carry a permissions boundary. The boundary caps what the role can do, whatever policies are attached to it.
+
+Administrators cannot change the landing zone's own roles or remove the policies that restrict them.
+
 ### Data Encryption
 
 AWS KMS manages separate encryption keys for audit logs and configuration records.
@@ -46,11 +50,13 @@ Automatic key rotation is enabled, and access to encryption keys is restricted t
 
 ### Audit Record Protection
 
-Amazon S3 stores audit records with Object Lock enabled.
+Amazon S3 stores CloudTrail audit records with Object Lock enabled.
 
 Object Lock prevents protected versions of records from being deleted or overwritten during their retention period.
 
-The buckets also block public access, require encrypted connections, and enable versioning.
+AWS Config cannot deliver files to a bucket with default Object Lock retention, so its bucket relies on versioning and a bucket policy that denies deletion.
+
+Both buckets also block public access, require encrypted connections, and enable versioning.
 
 ### Activity Monitoring
 
@@ -100,6 +106,8 @@ aws-part11-landing-zone/
 │   ├── iam_baseline/
 │   ├── kms/
 │   └── s3_object_lock/
+├── tests/
+│   └── guardrails.tftest.hcl
 ├── main.tf
 ├── variables.tf
 ├── outputs.tf
@@ -119,6 +127,7 @@ The pipeline includes:
 - Terraform formatting checks.
 - Terraform initialization.
 - Terraform configuration validation.
+- Terraform tests for access and delivery rules that validation and scanning miss.
 - Infrastructure linting with TFLint.
 - Security scanning with Trivy.
 
@@ -147,7 +156,7 @@ Additional validation procedures are documented in [docs/validation-plan.md](doc
 
 ### Requirements
 
-- Terraform 1.6 or later
+- Terraform 1.6 or later (1.7 or later to run the tests)
 - AWS CLI
 - An AWS account with appropriate permissions
 
@@ -157,7 +166,10 @@ Additional validation procedures are documented in [docs/validation-plan.md](doc
 terraform fmt -check -recursive
 terraform init -backend=false
 terraform validate
+terraform test
 ```
+
+The tests use fake credentials and do not create anything in AWS.
 
 ### Sandbox Testing
 
@@ -172,7 +184,7 @@ AWS services may incur charges.
 
 ### Important Retention Warning
 
-The standard configuration uses S3 Object Lock in Compliance mode with a retention period of 2,555 days.
+The standard configuration locks CloudTrail records with S3 Object Lock in Compliance mode for 2,555 days.
 
 Protected object versions cannot be deleted before the retention period expires, even by the AWS root user.
 
@@ -182,7 +194,7 @@ The sandbox configuration uses Governance mode with a one-day retention period. 
 
 This repository provides an infrastructure implementation and a documented validation plan.
 
-Successful Terraform validation does not establish that the infrastructure has been deployed, tested in a live AWS environment, or formally validated for regulated use.
+Successful Terraform validation and tests do not establish that the infrastructure has been deployed, tested in a live AWS environment, or formally validated for regulated use.
 
 ## Future Improvements
 
