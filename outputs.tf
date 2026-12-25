@@ -44,12 +44,12 @@ output "audit_archive_retention_summary" {
 }
 
 output "config_snapshots_bucket_name" {
-  description = "Immutable S3 Object Lock AWS Config snapshots bucket name."
+  description = "AWS Config snapshots bucket name."
   value       = module.s3_config_snapshots.bucket_id
 }
 
 output "config_snapshots_bucket_arn" {
-  description = "Immutable S3 Object Lock AWS Config snapshots bucket ARN."
+  description = "AWS Config snapshots bucket ARN."
   value       = module.s3_config_snapshots.bucket_arn
 }
 
@@ -67,6 +67,11 @@ output "gxp_auditor_role_arn" {
 output "gxp_developer_role_arn" {
   description = "ARN of the scoped GxPDeveloper role."
   value       = module.iam_baseline.gxp_developer_role_arn
+}
+
+output "workload_boundary_policy_arn" {
+  description = "ARN of the permissions boundary that GxPAdmin must set on every workload role it creates."
+  value       = module.iam_baseline.workload_boundary_policy_arn
 }
 
 output "iam_group_names" {

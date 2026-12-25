@@ -113,7 +113,7 @@ data "aws_iam_policy_document" "config_s3_delivery" {
 }
 
 # -----------------------------------------------------------------------------
-# 3. Immutable S3 Object Lock Buckets (Audit Archive & AWS Config Snapshots)
+# 3. S3 Buckets: Immutable Audit Archive & AWS Config Snapshots
 # -----------------------------------------------------------------------------
 
 module "s3_audit_archive" {
@@ -135,9 +135,11 @@ module "s3_config_snapshots" {
 
   bucket_name              = local.config_bucket_name
   kms_key_arn              = module.kms.config_key_arn
-  object_lock_mode         = var.config_object_lock_mode
-  retention_days           = var.config_retention_days
   enable_lifecycle_tiering = var.enable_lifecycle_tiering
+
+  # AWS Config cannot deliver to a bucket with default retention. Versioning and
+  # the bucket policy, which denies deletion, protect these files instead.
+  enable_default_retention = false
 
   additional_policy_statements_json = [
     data.aws_iam_policy_document.config_s3_delivery.json

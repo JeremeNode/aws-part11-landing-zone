@@ -8,6 +8,12 @@ variable "kms_key_arn" {
   type        = string
 }
 
+variable "enable_default_retention" {
+  description = "Lock every new object for retention_days. Set to false for the AWS Config bucket: AWS Config cannot deliver to a bucket with default retention."
+  type        = bool
+  default     = true
+}
+
 variable "object_lock_mode" {
   description = "S3 Object Lock default retention mode (COMPLIANCE or GOVERNANCE)."
   type        = string

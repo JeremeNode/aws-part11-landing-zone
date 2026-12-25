@@ -63,6 +63,7 @@ data "aws_iam_policy_document" "config_delivery" {
     sid    = "AllowConfigEncryptWithCMK"
     effect = "Allow"
     actions = [
+      "kms:Decrypt",
       "kms:Encrypt",
       "kms:GenerateDataKey",
       "kms:DescribeKey"
@@ -101,7 +102,11 @@ resource "aws_config_delivery_channel" "this" {
     delivery_frequency = var.delivery_frequency
   }
 
-  depends_on = [aws_config_configuration_recorder.this]
+  # AWS Config checks that it can write to the bucket when the channel is created.
+  depends_on = [
+    aws_config_configuration_recorder.this,
+    aws_iam_role_policy.config_delivery
+  ]
 }
 
 resource "aws_config_configuration_recorder_status" "this" {
@@ -175,14 +180,15 @@ locals {
     iam-password-policy = {
       identifier  = "IAM_PASSWORD_POLICY"
       description = "Checks that the IAM account password policy meets GxP complexity and rotation thresholds."
+      # AWS Config rejects numbers in rule settings, so every value is sent as text.
       input = jsonencode({
-        RequireUppercaseCharacters = true
-        RequireLowercaseCharacters = true
-        RequireSymbols             = true
-        RequireNumbers             = true
-        MinimumPasswordLength      = var.minimum_password_length
-        PasswordReusePrevention    = var.password_reuse_prevention
-        MaxPasswordAge             = var.max_password_age
+        RequireUppercaseCharacters = "true"
+        RequireLowercaseCharacters = "true"
+        RequireSymbols             = "true"
+        RequireNumbers             = "true"
+        MinimumPasswordLength      = tostring(var.minimum_password_length)
+        PasswordReusePrevention    = tostring(var.password_reuse_prevention)
+        MaxPasswordAge             = tostring(var.max_password_age)
       })
     }
   }

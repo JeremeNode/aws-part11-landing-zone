@@ -20,8 +20,6 @@ kms_deletion_window_in_days = 30
 # disposable sandbox accounts; use 2555 days (7 years) for GxP production records.
 audit_object_lock_mode   = "COMPLIANCE"
 audit_retention_days     = 2555
-config_object_lock_mode  = "COMPLIANCE"
-config_retention_days    = 2555
 enable_lifecycle_tiering = true
 
 # IAM password policy & RBAC groups

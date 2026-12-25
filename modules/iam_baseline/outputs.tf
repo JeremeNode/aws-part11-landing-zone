@@ -23,6 +23,11 @@ output "anti_tamper_policy_arn" {
   value       = aws_iam_policy.anti_tamper_deny.arn
 }
 
+output "workload_boundary_policy_arn" {
+  description = "ARN of the permissions boundary that every workload role must carry."
+  value       = aws_iam_policy.workload_boundary.arn
+}
+
 output "iam_group_names" {
   description = "Map of created IAM group names keyed by role tier."
   value       = { for k, g in aws_iam_group.this : k => g.name }
